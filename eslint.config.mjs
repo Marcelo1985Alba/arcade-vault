@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Template de referencia: React 18 por CDN, sin imports ni bundler. No es
+    // código de la app y no se modifica; lintearlo solo produce ruido.
+    "references/**",
   ]),
 ]);
 

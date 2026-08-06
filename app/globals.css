@@ -693,6 +693,10 @@
     content: ""; width: 8px; height: 8px; border-radius: 50%;
     background: var(--green); box-shadow: 0 0 6px var(--green);
   }
+  /* Agregado al port: el LED de la pantalla 404, donde no hay señal que indicar. */
+  .crt-bottom .led.dead::before {
+    background: var(--magenta); box-shadow: 0 0 6px var(--magenta);
+  }
 
   /* fake in-screen game */
   .game-arena {
