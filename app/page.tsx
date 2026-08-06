@@ -1,69 +1,188 @@
-import Image from "next/image";
+"use client";
+
+import { useMemo, useState } from "react";
+
+// Datos de references/templates/data.jsx. Son mock: cuando exista la fuente real
+// de juegos, esto sale de acá.
+type Game = {
+  id: string;
+  title: string;
+  short: string;
+  cat: string;
+  cover: string;
+  color: "cyan" | "magenta" | "yellow" | "green";
+  best: number;
+};
+
+const GAMES: Game[] = [
+  {
+    id: "bloque-buster",
+    title: "BLOQUE BUSTER",
+    short: "Rebota la pelota y destruye muros de neón.",
+    cat: "ARCADE",
+    cover: "cover-bricks",
+    color: "cyan",
+    best: 28450,
+  },
+  {
+    id: "caida",
+    title: "CAÍDA",
+    short: "Encaja las piezas antes de que el techo te aplaste.",
+    cat: "PUZZLE",
+    cover: "cover-tetro",
+    color: "magenta",
+    best: 184220,
+  },
+  {
+    id: "serpentina",
+    title: "SERPENTINA",
+    short: "Crece sin morder tu propia cola.",
+    cat: "ARCADE",
+    cover: "cover-snake",
+    color: "green",
+    best: 7820,
+  },
+  {
+    id: "gloton",
+    title: "GLOTÓN",
+    short: "Devora puntos y escapa de los fantasmas.",
+    cat: "ARCADE",
+    cover: "cover-glot",
+    color: "yellow",
+    best: 96400,
+  },
+  {
+    id: "invasores",
+    title: "INVASORES",
+    short: "Defiende el planeta de filas alienígenas.",
+    cat: "SHOOTER",
+    cover: "cover-invaders",
+    color: "green",
+    best: 54190,
+  },
+  {
+    id: "rocas",
+    title: "ROCAS",
+    short: "Pulveriza asteroides en gravedad cero.",
+    cat: "SHOOTER",
+    cover: "cover-rocas",
+    color: "yellow",
+    best: 41200,
+  },
+  {
+    id: "ranaria",
+    title: "RANARIA",
+    short: "Cruza la autopista de pixeles.",
+    cat: "ARCADE",
+    cover: "cover-rana",
+    color: "green",
+    best: 18900,
+  },
+  {
+    id: "duelo-pixel",
+    title: "DUELO PIXEL",
+    short: "Dos paletas. Una pelota. Reflejos máximos.",
+    cat: "VERSUS",
+    cover: "cover-duelo",
+    color: "cyan",
+    best: 24,
+  },
+];
+
+const CATS = ["TODOS", "ARCADE", "PUZZLE", "SHOOTER", "VERSUS"];
+
+function GameCard({ game }: { game: Game }) {
+  const accent =
+    game.color === "magenta" ? " magenta" : game.color === "yellow" ? " yellow" : "";
+
+  return (
+    <div className="card">
+      <div className="cover">
+        <div className={`cover-bg ${game.cover}`} />
+        <div className="label">{game.cat}</div>
+      </div>
+      <div className="meta">
+        <div className="title">{game.title}</div>
+        <div className="desc">{game.short}</div>
+        <div className="row">
+          <div className="score-badge">
+            <span>MEJOR PUNTUACIÓN</span>
+            <b>{game.best.toLocaleString("es-AR")}</b>
+          </div>
+          <button className={`btn${accent}`} type="button">
+            JUGAR
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Home() {
+  const [query, setQuery] = useState("");
+  const [cat, setCat] = useState("TODOS");
+
+  const filtered = useMemo(
+    () =>
+      GAMES.filter(
+        (g) =>
+          (cat === "TODOS" || g.cat === cat) &&
+          g.title.toLowerCase().includes(query.toLowerCase()),
+      ),
+    [query, cat],
+  );
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="av-main fade-in">
+      <section className="av-hero">
+        <h1 className="flicker">ARCADE VAULT</h1>
+        <div className="sub">
+          INSERTA UNA MONEDA PARA JUGAR <span className="blink">_</span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      <div className="av-filters">
+        <div className="av-search">
+          <span className="ico" aria-hidden="true">
+            ⌕
+          </span>
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar un juego por nombre…"
+            aria-label="Buscar un juego por nombre"
+          />
         </div>
-      </main>
-    </div>
+        <div className="av-chips">
+          {CATS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`chip${cat === c ? " active" : ""}`}
+              aria-pressed={cat === c}
+              onClick={() => setCat(c)}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="av-grid">
+        {filtered.map((g) => (
+          <GameCard key={g.id} game={g} />
+        ))}
+        {filtered.length === 0 && (
+          <div style={{ gridColumn: "1 / -1", textAlign: "center", padding: 80 }}>
+            <div className="pixel neon-magenta" style={{ fontSize: 14, marginBottom: 12 }}>
+              NO HAY RESULTADOS
+            </div>
+            <div style={{ color: "var(--ink-faint)" }}>
+              Probá otra búsqueda o cambiá de categoría.
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
   );
 }
