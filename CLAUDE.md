@@ -6,10 +6,66 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del repo
 
-`arcade-vault` es hoy un scaffold limpio de `create-next-app` (App Router + TypeScript + Tailwind v4).
-Todo el código de la app vive en `app/` (`layout.tsx`, `page.tsx`, `globals.css`). No hay `src/`,
-ni `lib/`, ni rutas dinámicas, ni API routes todavía: al agregar features hay que decidir la
-estructura, no descubrirla.
+`arcade-vault` es un MVP **visual**: las cinco pantallas están portadas y navegables, pero ninguno
+de los 8 juegos se puede jugar. La arena del reproductor es decorativa, no hay backend ni
+autenticación real, y las tablas de puntuaciones se generan con un LCG determinista.
+
+```
+app/
+  layout.tsx            # fuentes, metadata base, capas de fondo, Nav + <main> + SiteFooter
+  globals.css           # port de references/templates/styles.css (ver "Estilos")
+  page.tsx              # /            biblioteca (Client Component entero)
+  juego/[id]/page.tsx   # detalle      Server Component + generateMetadata()
+  jugar/[id]/page.tsx   # reproductor  Server wrapper → components/game-player.tsx
+  auth/page.tsx         # acceso       Server wrapper → components/auth-form.tsx
+  salon/page.tsx        # salón        Server wrapper → components/hall-of-fame.tsx
+  not-found.tsx         # 404 propia, alcanzable con cualquier id de juego inválido
+components/             # nav, site-footer, session-provider, game-card,
+                        # game-player, auth-form, hall-of-fame
+lib/
+  games.ts              # catálogo mock, getGame(), seededScores() — módulo neutro
+  session.ts            # sesión falsa en localStorage (av_user, av_scores)
+references/templates/   # la SPA original de React por CDN. NO se modifica; está fuera del lint
+```
+
+Las rutas van **en español** y son reales del App Router: `/`, `/juego/[id]`, `/jugar/[id]`,
+`/auth`, `/salon`. `params` es async (Next 16), así que las dos dinámicas hacen `await params` y
+`notFound()` si el id no existe.
+
+**Server vs Client.** `layout.tsx` sigue siendo Server Component; solo `nav.tsx` y
+`session-provider.tsx` llevan `"use client"`, montados como hijos. Las pantallas interactivas de
+punta a punta (`/auth`, `/salon`, `/jugar/[id]`) tienen un `page.tsx` mínimo que solo exporta
+`metadata` y renderiza el client — un Client Component no puede exportar `metadata`. `/` no
+necesita metadata propia y es client entero.
+
+**Sesión.** `components/session-provider.tsx` expone `useSession()` con `user`, `signIn(name)`,
+`signOut()` y `saveScore(entry)`. Arranca en `null` y se hidrata desde `localStorage` en un
+`useEffect`: leerlo durante el render daría error de hidratación. El precio es que el nav muestra
+`Iniciar Sesión` en el primer paint aunque haya sesión guardada. `signIn()` normaliza el nombre
+(mayúsculas, 10 caracteres, `PLAYER1` si viene vacío). Lo que se guarda en `av_scores` todavía no
+lo lee ninguna pantalla.
+
+**Datos.** El catálogo sale tal cual de `references/templates/data.jsx`. `seededScores()` conserva
+el LCG del template (`s = (s * 9301 + 49297) % 233280`) para que servidor y cliente rendericen las
+mismas filas. Los seeds difieren por pantalla a propósito: `id.length * 17 + 3` en el detalle,
+`id.length * 23 + 7` en el salón. Los números se formatean con `toLocaleString("es-AR")` en toda
+la app.
+
+## Estilos
+
+`app/globals.css` es un **port casi literal** de `references/templates/styles.css` (~950 líneas):
+mismas clases, mismos keyframes, mismas máscaras y scanlines. Se portó tal cual a propósito —
+reescribirlo con utilidades de Tailwind es trabajo grande sin beneficio visible, y queda para su
+propia spec. Tres adaptaciones respecto del original:
+
+- `#root` (el div de la SPA) pasó a ser `.av-root`, el wrapper que monta `app/layout.tsx`.
+- Las reglas viven en `@layer base` / `@layer components` para que las utilidades de Tailwind
+  puedan pisarlas. **No sacar las capas**: sin ellas el CSS suelto le gana a `utilities`.
+- Se agregó el bloque `prefers-reduced-motion` y `.crt-bottom .led.dead` (el LED de la 404).
+
+Al escribir componentes nuevos, usar las clases que ya existen antes de inventar utilidades. El
+tilt 3D de las tarjetas consulta `matchMedia("(prefers-reduced-motion: reduce)")` **antes** de
+escribir el `transform` inline: el CSS no puede pisar un estilo inline puesto por JS.
 
 ## Comandos
 
@@ -41,13 +97,17 @@ Usar siempre /frontend-design para diseñar la interfaz del usuario
   Los equivalentes son `PageProps<"/ruta">` y `RouteContext<"/ruta">`. Si TS se queja de que no
   existen, falta regenerar los tipos.
 - **Tailwind v4 CSS-first** — no hay `tailwind.config.*`. El theme se define en `app/globals.css`
-  con `@import "tailwindcss"` + bloque `@theme inline`; las variables de fuente
-  (`--font-geist-sans`, `--font-geist-mono`) las inyecta `next/font` desde `app/layout.tsx` y se
-  mapean ahí a `--font-sans`/`--font-mono`. Tocar tokens de diseño en ese CSS, no en un config JS.
-- **Alias de imports** — `@/*` apunta a la raíz del repo (`tsconfig.json`), así que un archivo en
-  `app/` se importa como `@/app/...`.
-- **Dark mode** — vía `prefers-color-scheme` en CSS (variables `--background`/`--foreground`) más
-  variantes `dark:` en las clases. No hay toggle ni clase en `<html>`.
+  con `@import "tailwindcss"` + bloque `@theme inline`. Las variables crudas viven en `:root`
+  (`--bg`, `--ink`, `--cyan`, `--magenta`, `--yellow`, `--green`, `--gold`, `--line`…) y el bloque
+  `@theme inline` las expone a Tailwind; los acentos llevan prefijo `neon-` (`--color-neon-cyan`)
+  para no chocar con las escalas que Tailwind ya trae. Las fuentes (Press Start 2P, JetBrains Mono,
+  Courier Prime) las inyecta `next/font` desde `app/layout.tsx` y se mapean a `--pixel`/`--mono`.
+  Tocar tokens de diseño en ese CSS, no en un config JS.
+- **Alias de imports** — `@/*` apunta a la raíz del repo (`tsconfig.json`), así que se importa como
+  `@/components/...`, `@/lib/...` o `@/app/...`.
+- **Sin dark mode** — el theme es oscuro y único. No hay `prefers-color-scheme`, ni toggle, ni
+  variantes `dark:`. Lo que sí hay es un bloque `prefers-reduced-motion: reduce` al final de
+  `globals.css` que apaga la grilla del fondo, el parpadeo del título y las animaciones del CRT.
 
 ## Verificar cambios en runtime
 

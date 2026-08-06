@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
 import { Courier_Prime, JetBrains_Mono, Press_Start_2P } from "next/font/google";
+
+import { Nav } from "@/components/nav";
+import { SessionProvider } from "@/components/session-provider";
+import { SiteFooter } from "@/components/site-footer";
+
 import "./globals.css";
 
 // Las mismas tres familias que cargaba references/templates/Arcade Vault.html
@@ -40,7 +45,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Capas de fondo: grilla en perspectiva + scanlines + vignette, y grano encima. */}
         <div className="av-bg" aria-hidden="true" />
         <div className="av-noise" aria-hidden="true" />
-        <div className="av-root">{children}</div>
+        <div className="av-root">
+          <SessionProvider>
+            <Nav />
+            <main className="av-main">{children}</main>
+            <SiteFooter />
+          </SessionProvider>
+        </div>
       </body>
     </html>
   );
