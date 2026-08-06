@@ -24,6 +24,10 @@ No hay test runner instalado. Si hace falta uno, seguir las guías empaquetadas 
 `node_modules/next/dist/docs/01-app/02-guides/testing/` (vitest, jest, playwright, cypress) antes
 de elegir e instalar.
 
+
+## Skills
+Usar siempre /frontend-design para diseñar la interfaz del usuario
+
 ## Toolchain: lo que difiere de lo esperable
 
 - **Next.js 16.3** — leer siempre la guía correspondiente en `node_modules/next/dist/docs/` antes
