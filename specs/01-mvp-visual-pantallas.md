@@ -247,7 +247,7 @@ Convenciones:
 - **Sí:** portar `styles.css` casi tal cual a `app/globals.css`. Fidelidad visual 1:1 y cero riesgo de perder scanlines, máscaras y keyframes al traducirlos.
 - **No:** reescribir el CSS con utilidades Tailwind. Es trabajo grande sin beneficio visible en un MVP; queda para otra spec si molesta.
 - **Sí:** `next/font/google` para Press Start 2P y JetBrains Mono. Ya está hecho en `layout.tsx`; evita el request externo y el FOUT del `<link>` del template.
-- **Sí:** `toLocaleString("es-AR")` en toda la app, alineado con el código ya escrito en `page.tsx`. El template usaba `es-ES`; el resultado visible es el mismo.
+- **Sí:** `toLocaleString("es-AR")` en toda la app, alineado con el código ya escrito en `page.tsx`. El template usaba `es-ES`, que **no agrupa los números de cuatro cifras**: la mejor puntuación de SERPENTINA se ve `7820` en el template y `7.820` en el port. Es la única diferencia visible entre ambos, verificada con Playwright contra el template renderizado, y se acepta a propósito: el formato correcto para el idioma de la interfaz gana sobre la fidelidad literal al template.
 
 ### Interacción
 
