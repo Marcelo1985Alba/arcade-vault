@@ -65,7 +65,7 @@ export default function NotFound() {
       </p>
 
       <Link className="btn xl" href="/">
-        VOLVER A LA BIBLIOTECA
+        VOLVER AL INICIO
       </Link>
     </div>
   );

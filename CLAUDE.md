@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del repo
 
-`arcade-vault` es un MVP **visual**: las cinco pantallas están portadas y navegables, pero ninguno
+`arcade-vault` es un MVP **visual**: las seis pantallas están portadas y navegables, pero ninguno
 de los 8 juegos se puede jugar. La arena del reproductor es decorativa, no hay backend ni
 autenticación real, y las tablas de puntuaciones se generan con un LCG determinista.
 
@@ -14,29 +14,38 @@ autenticación real, y las tablas de puntuaciones se generan con un LCG determin
 app/
   layout.tsx            # fuentes, metadata base, capas de fondo, Nav + <main> + SiteFooter
   globals.css           # port de references/templates/styles.css (ver "Estilos")
-  page.tsx              # /            biblioteca (Client Component entero)
+  page.tsx              # /            landing (Server Component; isla client: Reveal)
+  biblioteca/page.tsx   # biblioteca   Server wrapper → components/game-library.tsx
   juego/[id]/page.tsx   # detalle      Server Component + generateMetadata()
   jugar/[id]/page.tsx   # reproductor  Server wrapper → components/game-player.tsx
   auth/page.tsx         # acceso       Server wrapper → components/auth-form.tsx
   salon/page.tsx        # salón        Server wrapper → components/hall-of-fame.tsx
   not-found.tsx         # 404 propia, alcanzable con cualquier id de juego inválido
-components/             # nav, site-footer, session-provider, game-card,
-                        # game-player, auth-form, hall-of-fame
+components/             # nav, site-footer, session-provider, game-card, game-library,
+                        # mini-card, reveal, game-player, auth-form, hall-of-fame
 lib/
-  games.ts              # catálogo mock, getGame(), seededScores() — módulo neutro
+  games.ts              # catálogo mock, getGame(), seededScores(), recentActivity(),
+                        # topPlayers() — módulo neutro
   session.ts            # sesión falsa en localStorage (av_user, av_scores)
 references/templates/   # la SPA original de React por CDN. NO se modifica; está fuera del lint
+  home-about/           # variante del template con landing + acerca de. Solo se portó la landing
 ```
 
-Las rutas van **en español** y son reales del App Router: `/`, `/juego/[id]`, `/jugar/[id]`,
-`/auth`, `/salon`. `params` es async (Next 16), así que las dos dinámicas hacen `await params` y
-`notFound()` si el id no existe.
+Las rutas van **en español** y son reales del App Router: `/`, `/biblioteca`, `/juego/[id]`,
+`/jugar/[id]`, `/auth`, `/salon`. `params` es async (Next 16), así que las dos dinámicas hacen
+`await params` y `notFound()` si el id no existe.
+
+La **landing** vive en `/` y la biblioteca en `/biblioteca`. Todos los "volver" apuntan a
+`/biblioteca` (detalle, modal del reproductor, salón, y el redirect de `/auth`); el único que
+vuelve a `/` es el 404.
 
 **Server vs Client.** `layout.tsx` sigue siendo Server Component; solo `nav.tsx` y
 `session-provider.tsx` llevan `"use client"`, montados como hijos. Las pantallas interactivas de
-punta a punta (`/auth`, `/salon`, `/jugar/[id]`) tienen un `page.tsx` mínimo que solo exporta
-`metadata` y renderiza el client — un Client Component no puede exportar `metadata`. `/` no
-necesita metadata propia y es client entero.
+punta a punta (`/biblioteca`, `/auth`, `/salon`, `/jugar/[id]`) tienen un `page.tsx` mínimo que
+solo exporta `metadata` y renderiza el client — un Client Component no puede exportar `metadata`.
+La landing es la excepción: es Server Component entera porque sus datos son deterministas, y lo
+único que necesita JS es la animación de aparición al scrollear, aislada en `components/reveal.tsx`
+(la única isla client de la Home).
 
 **Sesión.** `components/session-provider.tsx` expone `useSession()` con `user`, `signIn(name)`,
 `signOut()` y `saveScore(entry)`. Arranca en `null` y se hidrata desde `localStorage` en un
@@ -48,20 +57,28 @@ lo lee ninguna pantalla.
 **Datos.** El catálogo sale tal cual de `references/templates/data.jsx`. `seededScores()` conserva
 el LCG del template (`s = (s * 9301 + 49297) % 233280`) para que servidor y cliente rendericen las
 mismas filas. Los seeds difieren por pantalla a propósito: `id.length * 17 + 3` en el detalle,
-`id.length * 23 + 7` en el salón. Los números se formatean con `toLocaleString("es-AR")` en toda
+`id.length * 23 + 7` en el salón, `1301` en el ticker de la landing y `2711` en su top de
+jugadores. Ese ticker nunca usa `Date.now()`: los minutos ("hace 12 min") salen del mismo LCG, o
+habría mismatch entre servidor y cliente. Los números se formatean con `toLocaleString("es-AR")` en toda
 la app.
 
 ## Estilos
 
-`app/globals.css` es un **port casi literal** de `references/templates/styles.css` (~950 líneas):
-mismas clases, mismos keyframes, mismas máscaras y scanlines. Se portó tal cual a propósito —
-reescribirlo con utilidades de Tailwind es trabajo grande sin beneficio visible, y queda para su
-propia spec. Tres adaptaciones respecto del original:
+`app/globals.css` es un **port casi literal** de `references/templates/styles.css` (~950 líneas)
+más las secciones `HOME PAGE`, `ACTIVITY` y `PRICING` de
+`references/templates/home-about/styles.css`: mismas clases, mismos keyframes, mismas máscaras y
+scanlines. Se portó tal cual a propósito — reescribirlo con utilidades de Tailwind es trabajo
+grande sin beneficio visible, y queda para su propia spec. Adaptaciones respecto del original:
 
 - `#root` (el div de la SPA) pasó a ser `.av-root`, el wrapper que monta `app/layout.tsx`.
 - Las reglas viven en `@layer base` / `@layer components` para que las utilidades de Tailwind
   puedan pisarlas. **No sacar las capas**: sin ellas el CSS suelto le gana a `utilities`.
 - Se agregó el bloque `prefers-reduced-motion` y `.crt-bottom .led.dead` (el LED de la 404).
+- `.tp-bar` y `.tp-fill` (las barras del top de la landing) son agregado propio: el template
+  declara `.tp-bar { position: absolute }` sin geometría y nunca define `.tp-fill`, así que la
+  barra no se veía.
+- El bloque `GAMEPAD` de `home-about/styles.css` (~470 líneas de `.gp*` / `.dp*` / `.ab*`) **no**
+  se portó: no lo usa ningún JSX de esa carpeta. Tampoco la sección `ABOUT PAGE`.
 
 Al escribir componentes nuevos, usar las clases que ya existen antes de inventar utilidades. El
 tilt 3D de las tarjetas consulta `matchMedia("(prefers-reduced-motion: reduce)")` **antes** de
