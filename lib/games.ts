@@ -26,6 +26,23 @@ export type ScoreRow = {
   date: string;
 };
 
+/** Fila del ticker "ACTIVIDAD EN VIVO" de la landing. */
+export type ActivityRow = {
+  player: string;
+  game: string;
+  score: number;
+  /** Texto fijo, "hace 2 min". Nunca sale de Date.now(): rompería la hidratación. */
+  ago: string;
+  accent: GameAccent;
+};
+
+/** Fila del top de jugadores de la landing. */
+export type TopPlayerRow = {
+  rank: number;
+  name: string;
+  score: number;
+};
+
 /** Estado del chip activo en la biblioteca. */
 export type CatFilter = "TODOS" | GameCategory;
 
@@ -188,4 +205,71 @@ export function seededScores(seed: number, count = 12): ScoreRow[] {
   return rows
     .sort((a, b) => b.score - a.score)
     .map((r, i) => ({ ...r, rank: i + 1 }));
+}
+
+// Seeds propios de la landing, distintos de los del detalle (id.length * 17 + 3)
+// y del salón (id.length * 23 + 7), para que las tablas no se repitan entre
+// pantallas.
+const ACTIVITY_SEED = 1301;
+const TOP_PLAYERS_SEED = 2711;
+
+/** Mismo LCG que seededScores: mismo seed, mismas filas en servidor y cliente. */
+function lcg(seed: number): () => number {
+  let s = seed;
+  return () => (s = (s * 9301 + 49297) % 233280) / 233280;
+}
+
+/**
+ * Últimas partidas del ticker de la landing. Los juegos salen del catálogo real:
+ * anunciar partidas de juegos que no están en la biblioteca sería una
+ * contradicción a un click de distancia.
+ */
+export function recentActivity(count = 7): ActivityRow[] {
+  const rand = lcg(ACTIVITY_SEED);
+  const used = new Set<string>();
+  const rows: ActivityRow[] = [];
+  let minutes = 0;
+
+  for (let i = 0; i < count; i++) {
+    let player = "";
+    do {
+      player = PLAYERS[Math.floor(rand() * PLAYERS.length)];
+    } while (used.has(player) && used.size < PLAYERS.length);
+    used.add(player);
+
+    const game = GAMES[Math.floor(rand() * GAMES.length)];
+    // Estrictamente creciente: la fila de más abajo es siempre la más vieja.
+    minutes += 2 + Math.floor(rand() * 7);
+
+    rows.push({
+      player,
+      game: game.title,
+      score: 5000 + Math.floor(rand() * 195000),
+      ago: `hace ${minutes} min`,
+      accent: game.color,
+    });
+  }
+
+  return rows;
+}
+
+/** Top de jugadores del día. Sale decreciente por construcción, sin sort. */
+export function topPlayers(count = 5): TopPlayerRow[] {
+  const rand = lcg(TOP_PLAYERS_SEED);
+  const used = new Set<string>();
+  const rows: TopPlayerRow[] = [];
+  let score = 300000 + Math.floor(rand() * 60000);
+
+  for (let i = 0; i < count; i++) {
+    let name = "";
+    do {
+      name = PLAYERS[Math.floor(rand() * PLAYERS.length)];
+    } while (used.has(name) && used.size < PLAYERS.length);
+    used.add(name);
+
+    rows.push({ rank: i + 1, name, score });
+    score = Math.max(score - (30000 + Math.floor(rand() * 40000)), 5000);
+  }
+
+  return rows;
 }

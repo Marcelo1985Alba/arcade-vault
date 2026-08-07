@@ -11,10 +11,11 @@ export function Nav() {
   const { user, signOut } = useSession();
   const [open, setOpen] = useState(false);
 
+  const inHome = pathname === "/";
   // El detalle y el reproductor cuelgan de la biblioteca, igual que en el
   // hash-routing del template.
   const inLibrary =
-    pathname === "/" ||
+    pathname === "/biblioteca" ||
     pathname.startsWith("/juego/") ||
     pathname.startsWith("/jugar/");
   const inHall = pathname === "/salon";
@@ -33,7 +34,10 @@ export function Nav() {
         </Link>
 
         <div className="links">
-          <Link className={inLibrary ? "active" : ""} href="/">
+          <Link className={inHome ? "active" : ""} href="/">
+            Inicio
+          </Link>
+          <Link className={inLibrary ? "active" : ""} href="/biblioteca">
             Biblioteca
           </Link>
           <Link className={inHall ? "active" : ""} href="/salon">
@@ -83,7 +87,10 @@ export function Nav() {
         <div className="pixel neon-cyan" style={{ fontSize: 11, marginBottom: 16 }}>
           MENÚ
         </div>
-        <Link className={inLibrary ? "active" : ""} href="/" onClick={close}>
+        <Link className={inHome ? "active" : ""} href="/" onClick={close}>
+          Inicio
+        </Link>
+        <Link className={inLibrary ? "active" : ""} href="/biblioteca" onClick={close}>
           Biblioteca
         </Link>
         <Link className={inHall ? "active" : ""} href="/salon" onClick={close}>

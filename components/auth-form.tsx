@@ -20,14 +20,14 @@ export function AuthForm() {
     // No se valida nada: signIn() normaliza el nombre y cae en PLAYER1 si viene
     // vacío. La contraseña y el correo existen para completar la maqueta.
     signIn(user);
-    router.push("/");
+    router.push("/biblioteca");
   };
 
   const playAsGuest = () => {
     // El invitado no es un usuario: la sesión queda en null y el nav sigue
     // ofreciendo iniciar sesión.
     signOut();
-    router.push("/");
+    router.push("/biblioteca");
   };
 
   return (
